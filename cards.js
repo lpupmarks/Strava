@@ -271,7 +271,7 @@
       var best = null;
       PAIRS.forEach(function (p) { var r = km / p.km; if (r >= 0.8 && r <= 1.6 && (!best || Math.abs(Math.log(r)) < Math.abs(Math.log(km / best.km)))) best = p; });
       var head, frac = 0, a = '', b = '';
-      if (km >= 5000) { var e = km / EARTH_KM; head = e >= 1 ? 'That\u2019s ' + fmt1(e) + ' times around the Earth.' : 'That\u2019s ' + Math.round(e * 100) + '% of the way around the Earth.'; frac = Math.min(1, e % 1 || 1); a = 'Equator'; b = fmt(u.dist(EARTH_KM * 1000)) + ' ' + u.d; }
+      if (km >= 1500) { var e = km / EARTH_KM; head = e >= 1 ? 'That\u2019s ' + fmt1(e) + ' times around the Earth.' : 'That\u2019s ' + Math.round(e * 100) + '% of the way around the Earth.'; frac = Math.min(1, e % 1 || 1); a = 'Equator'; b = fmt(u.dist(EARTH_KM * 1000)) + ' ' + u.d; }
       else if (best) { var r = km / best.km; head = r < 1.12 && r > 0.9 ? 'About ' + best.a + ' to ' + best.b + '.' : r < 1 ? Math.round(r * 100) + '% of the way from ' + best.a + ' to ' + best.b + '.' : fmt1(r) + '\u00d7 ' + best.a + ' to ' + best.b + '.'; frac = Math.min(1, r); a = best.a; b = best.b; }
       else { var mar = km / 42.195; head = 'That\u2019s ' + fmt1(mar) + ' marathons, end to end.'; frac = Math.min(1, mar / Math.ceil(mar)); a = 'Start'; b = Math.ceil(mar) + ' marathons'; }
       var yh = block(ctx, head, 760, { display: true, max: 92, min: 56, lines: 2, color: th.ink, upper: true });
