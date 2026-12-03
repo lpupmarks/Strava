@@ -24,9 +24,9 @@
 
   // City pairs (great-circle distance computed below) and landmarks for "that's like..." lines.
   var CITIES = {
-    'Sadiya': [27.8604, 95.6283], 'Dhubri': [26.0205, 89.9744]
+    'Sadiya': [27.8604, 95.6283], 'Dhubri': [26.0205, 89.9744], 'Sadiya': [27.8604, 95.6283], 'Dhubri': [26.0205, 89.9744]
   };
-  var PAIRS = [['Sadiya', 'Dhubri']];
+  var PAIRS = [['Sadiya', 'Dhubri'], ['Dhubri, 'Sadiya']];
   function gc(a, b) {
     var p = Math.PI / 180, dla = (b[0] - a[0]) * p, dlo = (b[1] - a[1]) * p;
     var h = Math.sin(dla / 2) * Math.sin(dla / 2) + Math.cos(a[0] * p) * Math.cos(b[0] * p) * Math.sin(dlo / 2) * Math.sin(dlo / 2);
