@@ -24,15 +24,9 @@
 
   // City pairs (great-circle distance computed below) and landmarks for "that's like..." lines.
   var CITIES = {
-    'New York': [40.7128, -74.006], 'Philadelphia': [39.9526, -75.1652], 'Boston': [42.3601, -71.0589], 'London': [51.5074, -0.1278], 'Paris': [48.8566, 2.3522],
-    'Seattle': [47.6062, -122.3321], 'Portland': [45.5152, -122.6784], 'Tokyo': [35.6762, 139.6503], 'Osaka': [34.6937, 135.5023], 'Toronto': [43.6532, -79.3832],
-    'Montreal': [45.5017, -73.5673], 'San Francisco': [37.7749, -122.4194], 'Los Angeles': [34.0522, -118.2437], 'Amsterdam': [52.3676, 4.9041], 'Berlin': [52.52, 13.405],
-    'Sydney': [-33.8688, 151.2093], 'Melbourne': [-37.8136, 144.9631], 'Chicago': [41.8781, -87.6298], 'Denver': [39.7392, -104.9903], 'Rome': [41.9028, 12.4964],
-    'Miami': [25.7617, -80.1918], 'Madrid': [40.4168, -3.7038], 'Moscow': [55.7558, 37.6173], 'Dallas': [32.7767, -96.797], 'Washington, DC': [38.9072, -77.0369]
+    'Sadiya': [27.8604, 95.6283], 'Dhubri': [26.0205, 89.9744]
   };
-  var PAIRS = [['New York', 'Philadelphia'], ['Seattle', 'Portland'], ['New York', 'Boston'], ['London', 'Paris'], ['Tokyo', 'Osaka'], ['Toronto', 'Montreal'],
-    ['San Francisco', 'Los Angeles'], ['Amsterdam', 'Berlin'], ['Sydney', 'Melbourne'], ['Paris', 'Berlin'], ['New York', 'Chicago'], ['Denver', 'Los Angeles'],
-    ['London', 'Rome'], ['New York', 'Miami'], ['Washington, DC', 'Dallas'], ['Madrid', 'Moscow'], ['New York', 'Los Angeles'], ['London', 'New York']];
+  var PAIRS = [['Sadiya', 'Dhubri']];
   function gc(a, b) {
     var p = Math.PI / 180, dla = (b[0] - a[0]) * p, dlo = (b[1] - a[1]) * p;
     var h = Math.sin(dla / 2) * Math.sin(dla / 2) + Math.cos(a[0] * p) * Math.cos(b[0] * p) * Math.sin(dlo / 2) * Math.sin(dlo / 2);
@@ -40,7 +34,7 @@
   }
   PAIRS = PAIRS.map(function (p) { return { a: p[0], b: p[1], km: gc(CITIES[p[0]], CITIES[p[1]]) }; });
   var EARTH_KM = 40075;
-  var PEAKS = [['Mount Everest', 8849], ['Kilimanjaro', 5895], ['Mont Blanc', 4806], ['Mount Fuji', 3776], ['Burj Khalifas', 828], ['Empire State Buildings', 443], ['Eiffel Towers', 330]];
+  var PEAKS = [['Mount Everest', 8849]];
 
   // ---------- units & formatting ----------
   function U(units) {
