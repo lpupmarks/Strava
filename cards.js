@@ -10,7 +10,6 @@
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   var DAYS_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  var SITE = 'lanternlab2027.github.io/lab/sport';
   var NAVY = '#0a1433', ORANGE = '#ff5b1f', VOLT = '#c6ff1a';
 
   var T = {
@@ -563,7 +562,7 @@
   }
   function chrome(ctx, th, info, idx, total) {
     ctx.save();
-    disp(ctx, 'YEAR IN MOTION', M, 150, 44, th.ink, { spacing: 3 });
+    disp(ctx, 'Year in Motion', M, 150, 44, th.ink, { spacing: 3 });
     ctx.fillStyle = th.hot; ctx.beginPath(); ctx.moveTo(M, 170); ctx.lineTo(M + 120, 170); ctx.lineTo(M + 114, 178); ctx.lineTo(M - 6, 178); ctx.closePath(); ctx.fill();
     ctx.font = F(DISPLAY, 800, 52);
     var yw = ctx.measureText(info.periodShort).width + 56, bx = W - M - yw, by = 98;
@@ -572,9 +571,7 @@
     disp(ctx, info.periodShort, bx + yw / 2 + 4, by + 56, 52, th.dark || th.hot === '#ffffff' ? NAVY : '#ffffff', { align: 'center', spacing: 1 });
     ctx.fillStyle = th.ink; ctx.globalAlpha = 0.25; ctx.fillRect(M, H - 196, CW, 3); ctx.globalAlpha = 1;
     disp(ctx, info.title, M, H - 130, 40, th.ink, { spacing: 1 });
-    txt(ctx, 'Make yours: ' + SITE, M, H - 82, 27, th.ink, { weight: 700, alpha: 0.9 });
     disp(ctx, idx + '/' + total, W - M, H - 130, 40, th.ink, { align: 'right' });
-    txt(ctx, 'free \u00b7 no upload', W - M, H - 82, 25, th.ink, { weight: 600, alpha: 0.7, align: 'right' });
     ctx.restore();
   }
 
