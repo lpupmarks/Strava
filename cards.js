@@ -500,7 +500,6 @@
     var routes = info.hideRoutes ? [] : (s.tracks || []).map(function (tr) { return { tr: tr, segs: info.trim ? trimFn(tr.line, info.trim) : [tr.line] }; }).filter(function (x) { return x.segs.length; });
     if (routes.length >= 1) add('routes', 'Route art', 'ink', function (ctx, th) {
       var list = routes;
-      if (list.length > 120) list = list.slice().sort(function (a, b) { return (b.tr.dist || 0) - (a.tr.dist || 0); }).slice(0, 120).sort(function (a, b) { return a.tr.t - b.tr.t; });
       kicker(ctx, th, 'EVERY ROUTE, ' + Y, 320);
       disp(ctx, fmt(routes.length) + ' ' + plural(routes.length, 'ROUTE', 'ROUTES'), M - 4, 450, dispSize(ctx, fmt(routes.length) + ' ROUTES', 120, 70, CW), th.ink);
       var top = 510, bottom = H - 300, n = list.length;
