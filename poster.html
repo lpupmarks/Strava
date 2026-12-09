@@ -767,10 +767,10 @@ function render(){
   let x=pad+i*(bw+25),bh=Math.max(7,m.dist/maxM*420);
   c.fillStyle='rgba(255,255,255,.08)';rr(c,x,baseY-420,bw,420,15);
   c.fillStyle=i===s.months.reduce((b,v,j)=>v.dist>s.months[b].dist?j:b,0)?orange:volt;rr(c,x,baseY-bh,bw,bh,15);
-  c.fillStyle=ink;c.font='800 30px system-ui';c.textAlign='center';c.fillText(m.dist?fmt1(m.dist/(imp?1609.344:1000)):'',x+bw/2,baseY-bh-18);
-  c.fillStyle=muted;c.font='700 31px system-ui';c.fillText(['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][i],x+bw/2,baseY+58);c.textAlign='left';
+  c.fillStyle=ink;c.font='800 40px system-ui';c.textAlign='center';c.fillText(m.dist?fmt1(m.dist/(imp?1609.344:1000)):'',x+bw/2,baseY-bh-18);
+  c.fillStyle=muted;c.font='700 41px system-ui';c.fillText(['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][i],x+bw/2,baseY+58);c.textAlign='left';
  });
- c.fillStyle=muted;c.font='700 31px system-ui';c.fillText('TOTAL DISTANCE PER MONTH  ·  '+(imp?'MILES':'KILOMETRES'),pad,2310);
+ c.fillStyle=muted;c.font='700 41px system-ui';c.fillText('TOTAL DISTANCE PER MONTH  ·  '+(imp?'MILES':'KILOMETRES'),pad,2310);
  c.fillStyle=ink;c.font='900 68px system-ui';c.fillText('CONSISTENCY IS THE STORY',pad,2640);
  const streakStart=new Date(Date.UTC(y,0,1+s.bestStart));
  const dateLabel=streakStart.toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
@@ -782,7 +782,7 @@ function render(){
  const sports=s.top,tableTop=3410,rowH=Math.min(91,Math.floor(1130/Math.max(1,sports.length)));
  const xName=pad,xSessions=pad+1420,xTime=pad+2250,xDist=pad+3260,xElev=pad+4200;
  c.fillStyle='rgba(255,255,255,.08)';rr(c,pad,3360,inner,2,1);
- c.fillStyle=muted;c.font='700 40px system-ui';
+ c.fillStyle=muted;c.font='700 55px system-ui';
  c.fillText('ACTIVITY',xName,3395);c.fillText('SESSIONS',xSessions,3395);c.fillText('TIME',xTime,3395);c.fillText('DISTANCE',xDist,3395);c.fillText('ELEVATION',xElev,3395);
  sports.forEach((sp,i)=>{
   const yy=tableTop+i*rowH, label=(P&&P.sportOf?P.sportOf(sp.key):sp.key).toUpperCase();
