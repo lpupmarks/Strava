@@ -63,34 +63,8 @@ select{min-width:110px}
  </section>
 </main>
 <script>
-
-/* Year in Motion: activity parsers. Pure functions; no network, no storage.
- *
- * Strava bulk export ("Download your account" -> Request download): a .zip with activities.csv and an activities/
- * folder of the original files (.fit.gz / .gpx / .gpx.gz / .tcx.gz). activities.csv (current header, verified on
- * public sample exports) starts:
- *   Activity ID, Activity Date, Activity Name, Activity Type, Activity Description, Elapsed Time, Distance,
- *   Max Heart Rate, Relative Effort, Commute, Activity Private Note, Activity Gear, Filename, Athlete Weight,
- *   Bike Weight, Elapsed Time, Moving Time, Distance, Max Speed, Average Speed, Elevation Gain, ...
- * Names repeat: the first Distance is in display units (km), the second in meters; times are seconds; elevation is
- * meters. Activity Date looks like "Aug 24, 2024, 10:47:26 AM" and is UTC. Older exports have only the first block
- * (some label it "Distance in Kilometers"). Headers can be localized, so a positional fallback is used.
- *
- * Garmin Connect web -> Activities -> Export CSV (only the rows loaded on screen are exported). Header starts:
- *   Activity Type, Date, Favorite, Title, Distance, Calories, Time, Avg HR, Max HR, ... Total Ascent (or Ascent),
- *   Total Descent, ... Moving Time, Elapsed Time, Min Elevation, Max Elevation
- * Values follow the account's unit settings (km or mi, m or ft) with no unit in the header, quoted, with "--" for
- * missing and "1,207"-style thousands. Date is local time "2025-02-06 17:06:03". Durations are "00:31:24(.3)".
- *
- * Garmin "Export Your Data" archive: no CSV; DI_CONNECT/DI-Connect-Fitness/*_summarizedActivities.json is read
- * (best effort; units are sanity-checked because Garmin does not document them).
- *
- * All times end up as "local wall clock" ms: Date.UTC(y, m, d, h, mi) of the local time, read back with getUTC*.
- */
 (function (root) {
   'use strict';
-
-  // ---------- CSV ----------
   function sniffDelimiter(text) {
     var line = '', q = false;
     for (var i = 0; i < text.length && i < 20000; i++) {
@@ -133,8 +107,6 @@ select{min-width:110px}
   }
 
   function normKey(h) { return String(h || '').replace(/^\ufeff/, '').replace(/[\u00ae\u2122]/g, '').trim().toLowerCase().replace(/\s+/g, ' '); }
-
-  // Column lookup that keeps every occurrence of a repeated header (Strava repeats Distance, Elapsed Time...).
   function columns(header) {
     var map = {};
     header.forEach(function (h, i) { (map[h] = map[h] || []).push(i); });
@@ -146,17 +118,12 @@ select{min-width:110px}
       return -1;
     };
   }
-
-  // ---------- fields ----------
   function cell(row, i) { return i < 0 || row[i] == null ? '' : String(row[i]).trim(); }
   function missing(s) { return s === '' || s === '--' || /^n\/?a$/i.test(s) || s === '-'; }
-
-  // dc: the file uses decimal commas ("5,48"). Without it, "1,207" is thousands and "5.48" is decimal.
   function num(s, dc) {
     s = String(s == null ? '' : s).trim().replace(/[\s\u00a0']/g, '');
     if (missing(s)) return null;
     if (/[.,].*[.,]/.test(s) && /,/.test(s) && /\./.test(s)) {
-      // both: the last one is the decimal mark
       if (s.lastIndexOf(',') > s.lastIndexOf('.')) s = s.replace(/\./g, '').replace(',', '.');
       else s = s.replace(/,/g, '');
     } else if (/,/.test(s)) {
@@ -169,8 +136,6 @@ select{min-width:110px}
     var v = parseFloat(s);
     return isFinite(v) ? v : null;
   }
-
-  // "1955", "1955.0", "00:31:24", "01:54:09.70", "42:05.26", "1:02:03" -> seconds
   function duration(s, dc) {
     s = String(s == null ? '' : s).trim();
     if (missing(s)) return null;
@@ -181,8 +146,6 @@ select{min-width:110px}
     }
     return num(s, dc);
   }
-
-  // ---------- dates ----------
   var MONTHS = {};
   [['jan january janv janvier januar ene enero gen gennaio janeiro jaen', 1],
    ['feb february febr fevr fevrier februar febrero febbraio fev fevereiro', 2],
@@ -193,11 +156,10 @@ select{min-width:110px}
    ['jul july juil juillet juli julio lug luglio julho', 7],
    ['aug august aout ago agosto augustus', 8],
    ['sep sept september septembre septiembre set settembre setembro', 9],
-   ['oct october octobre okt oktober octubre ott ottobre out outubro', 10],
+   ['oct october octobre okt oktober octubre ott ottobre', 10],
    ['nov november novembre noviembre novembro', 11],
    ['dec december decembre dez dezember dic diciembre dicembre dezembro', 12]
   ].forEach(function (m) { m[0].split(' ').forEach(function (k) { MONTHS[k] = m[1]; }); });
-  // Polish abbreviations (Strava pl): sty lut mar kwi maj cze lip sie wrz paz lis gru.
   'sty lut mar kwi maj cze lip sie wrz paz lis gru'.split(' ').forEach(function (k, i) { if (!MONTHS[k]) MONTHS[k] = i + 1; });
 
   function deaccent(s) { return s.normalize ? s.normalize('NFD').replace(/[\u0300-\u036f]/g, '') : s; }
@@ -207,8 +169,6 @@ select{min-width:110px}
     if (!(o.h >= 0 && o.h <= 23) || !(o.mi >= 0 && o.mi <= 59)) return null;
     return o;
   }
-
-  // Returns { y, mo, d, h, mi, s, utcMs? } or null. utcMs is set when the string carries a zone (Z or +hh:mm).
   function parseDateTime(str) {
     var s = String(str == null ? '' : str).trim();
     if (!s) return null;
@@ -234,17 +194,14 @@ select{min-width:110px}
       rest = low.slice(0, tm.index) + ' ' + low.slice(tm.index + tm[0].length);
     }
     var zone = /\b(utc|gmt|z)\b/.test(rest);
-    // CJK: "2024\u5e748\u670824\u65e5 10:47:26", Korean "2024. 8. 24. \uc624\ud6c4 10:47:26" (AM/PM as a word).
     var cj = /(\d{4})\s*[\u5e74.]\s*(\d{1,2})\s*[\u6708.]\s*(\d{1,2})/.exec(rest);
     if (cj && (/[\u5e74\u6708]/.test(rest) || /\d{4}\.\s+\d/.test(rest))) {
-      // test the original string: deaccent's NFD splits Hangul syllables into jamo
       if (/\uc624\ud6c4|\u5348\u5f8c|\u4e0b\u5348/.test(s) && h < 12) h += 12;
-      if (/\uc624\uc804|\u5348\u524d|\u4e0a\u5348/.test(s) && h === 12) h = 0;
+      if (/\uc624\uc804|\u5348\u524d|\u4e0a\uc5d0/.test(s) && h === 12) h = 0;
       o = valid({ y: +cj[1], mo: +cj[2], d: +cj[3], h: h, mi: mi, s: sec });
       if (o && zone) o.utcMs = Date.UTC(o.y, o.mo - 1, o.d, o.h, o.mi, o.s);
       return o;
     }
-    // Month-name forms: "Aug 24, 2024", "24 Aug 2024", "24. Aug. 2024", "24 de ago. de 2024"
     var words = rest.match(/[a-z]+/g) || [], mo = null;
     for (var i = 0; i < words.length && !mo; i++) if (MONTHS[words[i]]) mo = MONTHS[words[i]];
     var nums = (rest.match(/\d+/g) || []).map(Number);
@@ -268,8 +225,6 @@ select{min-width:110px}
   }
 
   function wall(o) { return Date.UTC(o.y, o.mo - 1, o.d, o.h, o.mi, o.s || 0); }
-
-  // ---------- sports ----------
   var SPORTS = [
     ['swim', /swim/],
     ['ride', /ride|cycl|bik(e|ing)|velomobile|handcycle|spin/],
@@ -308,8 +263,6 @@ select{min-width:110px}
     });
     return commas > dots;
   }
-
-  // ---------- Strava activities.csv ----------
   function looksStrava(header) { return header.indexOf('activity id') >= 0 && (header.indexOf('activity date') >= 0 || header.indexOf('activity type') >= 0); }
 
   function parseStrava(rows) {
@@ -322,7 +275,6 @@ select{min-width:110px}
     };
     var positional = false;
     if (c.date < 0 || c.type < 0) {
-      // Localized headers: Strava's column order has been stable (ID, Date, Name, Type, Description, Elapsed, Distance...).
       var okDates = 0, sample = rows.slice(1, 40);
       sample.forEach(function (r) { if (parseDateTime(cell(r, 1))) okDates++; });
       if (!sample.length || okDates < sample.length * 0.8) return null;
@@ -332,8 +284,6 @@ select{min-width:110px}
       for (var k = 0; k < header.length; k++) if (rows.slice(1, 30).some(function (r) { return /^activities\//.test(cell(r, k)); })) { c.file = k; break; }
     }
     var dc = detectDecimalComma(rows, [c.dist1]);
-    // A lone Distance column is km in Strava's export, but trimmed/re-saved files (e.g. R packages' sample data) carry
-    // meters there: a typical activity of 300+ "km" means the column is already meters.
     var d1m = rows.slice(1).map(function (r) { return sportOf(cell(r, c.type)) === 'swim' ? null : num(cell(r, c.dist1), dc); }).filter(function (v) { return v > 0; }).sort(function (x, y) { return x - y; });
     var d1Meters = c.dist2 < 0 && c.distMi < 0 && d1m.length >= 3 && d1m[Math.floor(d1m.length / 2)] > 300;
     var acts = [], skipped = 0;
@@ -343,7 +293,7 @@ select{min-width:110px}
       var type = cell(r, c.type), sport = sportOf(type);
       var d2 = num(cell(r, c.dist2)), d1 = num(cell(r, c.dist1), dc), dmi = num(cell(r, c.distMi), dc);
       var dist = d2 != null && d2 > 0 ? d2 : dmi != null ? dmi * 1609.344 : d1 != null ? (d1Meters || (sport === 'swim' && d1 >= 50) ? d1 : d1 * 1000) : null;
-      var utc = dt.utcMs != null ? dt.utcMs : wall(dt); // Strava's Activity Date is UTC
+      var utc = dt.utcMs != null ? dt.utcMs : wall(dt);
       acts.push(mkAct({
         src: 'strava', type: type, utc: utc, dist: dist,
         elapsed: duration(cell(r, c.elapsed)), moving: duration(cell(r, c.moving)), elev: num(cell(r, c.elev)),
@@ -352,11 +302,7 @@ select{min-width:110px}
     }
     return { source: 'strava', acts: acts, skipped: skipped, positional: positional, tz: 'utc' };
   }
-
-  // ---------- Garmin Connect activities CSV ----------
   function looksGarmin(header) { return header.indexOf('activity type') >= 0 && header.indexOf('date') >= 0 && (header.indexOf('title') >= 0 || header.indexOf('favorite') >= 0 || header.indexOf('distance') >= 0); }
-
-  // Garmin writes values in the account's units. Guess from temperatures and elevations; null when unsure.
   function guessGarminUnits(rows) {
     var header = rows[0].map(normKey), col = columns(header);
     var temps = [], elevs = [];
@@ -387,7 +333,7 @@ select{min-width:110px}
       var type = cell(r, c.type), sport = sportOf(type);
       var dv = num(cell(r, c.dist), dc), dist = null;
       if (dv != null) {
-        if (sport === 'swim' && dv >= 50) dist = imp ? dv * 0.9144 : dv; // pool swims are in m or yd
+        if (sport === 'swim' && dv >= 50) dist = imp ? dv * 0.9144 : dv;
         else dist = dv * (imp ? 1609.344 : 1000);
       }
       var ev = num(cell(r, c.elev), dc);
@@ -399,8 +345,6 @@ select{min-width:110px}
     }
     return { source: 'garmin', acts: acts, skipped: skipped, tz: 'local' };
   }
-
-  // Garmin "Export Your Data" summarizedActivities.json (undocumented; units checked against plausible speeds).
   function parseGarminJSON(text) {
     var data;
     try { data = JSON.parse(text); } catch (e) { return null; }
@@ -413,7 +357,6 @@ select{min-width:110px}
       } else Object.keys(o).forEach(function (k) { find(o[k], depth + 1); });
     })(data, 0);
     if (!list) return null;
-    // Decide units: distance in cm and duration in ms is what recent exports use; fall back to m / s if speeds are absurd.
     var ratios = [];
     list.forEach(function (a) { if (a.distance > 0 && a.duration > 0) ratios.push(a.distance / a.duration); });
     ratios.sort(function (a, b) { return a - b; });
@@ -433,8 +376,6 @@ select{min-width:110px}
     }).filter(Boolean);
     return { source: 'garmin-archive', acts: acts, skipped: list.length - acts.length, tz: 'local' };
   }
-
-  // Detect and parse any supported CSV. opts.garminUnits: 'metric' | 'imperial' | null (auto).
   function parseActivitiesCSV(text, opts) {
     opts = opts || {};
     var rows = parseCSV(text);
@@ -450,8 +391,6 @@ select{min-width:110px}
     if (!res.acts.length) throw new Error('No activities found in that file.');
     return res;
   }
-
-  // ---------- tracks: GPX / TCX / FIT ----------
   var R = 6371008.8;
   function hav(la1, lo1, la2, lo2) {
     var p = Math.PI / 180, dla = (la2 - la1) * p, dlo = (lo2 - lo1) * p;
@@ -478,10 +417,8 @@ select{min-width:110px}
     var trk = /<(?:\w+:)?trk\b[^>]*>([\s\S]*?)<(?:\w+:)?trkseg/i.exec(text);
     var type = trk ? tag(trk[1], 'type') : '';
     if (/^\d+$/.test(type)) type = '';
-    // No <type>: Strava's default names ("Afternoon Ride", "Morning Run") say it (real exports: slow MTB rides read as runs).
     if (!type && trk) { var nm = /\b(ride|run|walk|hike|swim)\b/i.exec(tag(trk[1], 'name') || ''); if (nm) type = nm[1].charAt(0).toUpperCase() + nm[1].slice(1).toLowerCase(); }
     var t0 = isoUtc(tag(tag(text, 'metadata'), 'time'));
-    // Some exporters stamp <metadata><time> with the export time, not the start: trust the first point then.
     var p0 = pts.filter(function (p) { return p[2] != null; })[0];
     if (p0 && t0 != null && Math.abs(t0 - p0[2]) > 3600000) t0 = p0[2];
     return { kind: 'gpx', type: type, pts: pts, startUtc: t0 };
@@ -501,9 +438,6 @@ select{min-width:110px}
     while ((lm = lre.exec(text))) { tot += parseFloat(tag(lm[0], 'TotalTimeSeconds')) || 0; var dd = /<\/(?:\w+:)?TotalTimeSeconds>\s*<(?:\w+:)?DistanceMeters>([\d.]+)/i.exec(lm[0]); if (dd) dist += parseFloat(dd[1]); }
     return { kind: 'tcx', type: sm ? sm[1] : '', pts: pts, startUtc: lap ? isoUtc(lap[1]) : null, timer: tot || null, dist: dist || null };
   }
-
-  // Minimal FIT reader: record (20) positions/altitude/timestamps and session (18) totals. Handles compressed
-  // timestamp headers, developer fields, big-endian definitions and chained FIT files.
   var FIT_EPOCH = 631065600000;
   function parseFIT(buf) {
     var dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
@@ -548,7 +482,7 @@ select{min-width:110px}
           defs[h & 0x0f] = { gm: gm, le: le, fields: fields, total: total };
           continue;
         } else d = defs[h & 0x0f];
-        if (!d) break; // corrupt: data before definition
+        if (!d) break;
         if (p + d.total > end) break;
         if (d.gm === 20 || d.gm === 18 || d.gm === 12) {
           var v = {}, q = p;
@@ -579,8 +513,6 @@ select{min-width:110px}
     if (!files) throw new Error('not a FIT file');
     return out;
   }
-
-  // Summarize a raw track into an activity plus a light polyline for the route art.
   function summarizeTrack(raw) {
     var pts = raw.pts.filter(function (p) { return !(p[0] === 0 && p[1] === 0); });
     var dist = 0, moving = 0, gain = 0, ref = null;
@@ -605,7 +537,6 @@ select{min-width:110px}
       var v = totalDist / mv;
       type = v < 1.9 ? (gain / (totalDist / 1000) > 40 ? 'Hike' : 'Walk') : v < 4.3 ? 'Run' : 'Ride';
     }
-    // Light polyline: drop points closer than 8 m, then cap at 1200 points.
     var line = [], last = null;
     pts.forEach(function (p) { if (!last || hav(last[0], last[1], p[0], p[1]) >= 8) { line.push([p[0], p[1]]); last = p; } });
     if (pts.length && line.length && line[line.length - 1] !== pts[pts.length - 1]) line.push([pts[pts.length - 1][0], pts[pts.length - 1][1]]);
@@ -617,8 +548,6 @@ select{min-width:110px}
   }
 
   function textOf(bytes) { return typeof bytes === 'string' ? bytes : new TextDecoder('utf-8').decode(bytes); }
-
-  // name: file name; bytes: Uint8Array (already gunzipped) or string.
   function parseTrackFile(name, bytes) {
     var n = name.toLowerCase().replace(/\.gz$/, '');
     if (/\.fit$/.test(n)) return summarizeTrack(parseFIT(bytes));
@@ -627,10 +556,6 @@ select{min-width:110px}
     if (/\.gpx$/.test(n) || /<gpx/i.test(t.slice(0, 2000))) return summarizeTrack(parseGPX(t));
     throw new Error('Unsupported track file: ' + name);
   }
-
-  // ---------- time zones ----------
-  // Strava's default names ("Morning Run", "Lunch Ride"...) are based on local start time, so they reveal the
-  // athlete's UTC offset. Use the browser's zone unless a fixed offset explains those names clearly better.
   var NAME_WINDOWS = [[/^morning\b/i, function (h) { return h >= 3 && h < 12; }], [/^lunch\b/i, function (h) { return h >= 10 && h < 15; }],
     [/^afternoon\b/i, function (h) { return h >= 12 && h < 18; }], [/^evening\b/i, function (h) { return h >= 16 && h < 22; }],
     [/^night\b/i, function (h) { return h >= 20 || h < 5; }]];
@@ -649,15 +574,12 @@ select{min-width:110px}
       var hh = hits(function (u) { return u + off * 60000; });
       all.push([off, hh]); if (hh > bestH) bestH = hh;
     }
-    // Several offsets usually explain the names equally well; take the middle of that plateau.
     var plateau = all.filter(function (x) { return x[1] === bestH; }).map(function (x) { return x[0]; });
     var best = plateau[Math.floor((plateau.length - 1) / 2)];
     if (plateau.length % 2 === 0) best = Math.round((plateau[plateau.length / 2 - 1] + plateau[plateau.length / 2]) / 60) * 30;
     if (bestH > bh + Math.max(2, named.length * 0.1)) return { kind: 'fixed', offset: best, named: named.length, hits: bestH, browserHits: bh };
     return { kind: 'browser', named: named.length, hits: bh };
   }
-
-  // Sets a.t (wall-clock ms) on every activity. zone: {kind:'browser'} | {kind:'fixed', offset: minutes}
   function applyZone(acts, zone) {
     acts.forEach(function (a) {
       if (a.wall != null) a.t = a.wall;
@@ -770,21 +692,42 @@ async function handleFiles(list){
 function dur(a){return a.moving||a.elapsed||0}
 function getStats(y){
  const list=activities.filter(a=>a.t!=null&&new Date(a.t).getUTCFullYear()===y).sort((a,b)=>a.t-b.t);
- const months=Array.from({length:12},()=>({n:0,mins:0,dist:0}));
+ const months=Array.from({length:12},()=>({n:0,mins:0,dist:0,distN:0}));
  const days=new Array((new Date(Date.UTC(y+1,0,1))-Date.UTC(y,0,1))/DAY).fill(0);
- const sports={};let totalTime=0,totalDist=0,distN=0,elev=0,active=0;
- list.forEach(a=>{const d=new Date(a.t),m=d.getUTCMonth(),di=Math.floor((a.t-Date.UTC(y,0,1))/DAY),t=dur(a);
-  totalTime+=t;if(a.dist){totalDist+=a.dist;distN++}elev+=a.elev||0;
-  if(di>=0&&di<days.length)days[di]+=t/60;months[m].n++;months[m].mins+=t/60;months[m].dist+=a.dist||0;
-  const sp=sports[a.sport]||(sports[a.sport]={key:a.sport,n:0,time:0,dist:0});sp.n++;sp.time+=t;sp.dist+=a.dist||0;
+ const sports={};let totalTime=0,timeN=0,totalDist=0,distN=0,elev=0,elevN=0;
+ const hours=[0,0,0,0],weekdays=Array(7).fill(0);
+ let longestDist=null,longestTime=null,biggestClimb=null;
+ list.forEach(a=>{
+  const d=new Date(a.t),m=d.getUTCMonth(),di=Math.floor((a.t-Date.UTC(y,0,1))/DAY),t=dur(a);
+  if(t>0){totalTime+=t;timeN++}
+  if(a.dist!=null&&a.dist>0){totalDist+=a.dist;distN++}
+  if(a.elev!=null&&a.elev>=0){elev+=a.elev;elevN++}
+  if(di>=0&&di<days.length)days[di]+=t/60;
+  months[m].n++;months[m].mins+=t/60;
+  if(a.dist!=null&&a.dist>0){months[m].dist+=a.dist;months[m].distN++}
+  const sp=sports[a.sport]||(sports[a.sport]={key:a.sport,n:0,time:0,timeN:0,dist:0,distN:0,elev:0,elevN:0});
+  sp.n++;
+  if(t>0){sp.time+=t;sp.timeN++}
+  if(a.dist!=null&&a.dist>0){sp.dist+=a.dist;sp.distN++}
+  if(a.elev!=null&&a.elev>=0){sp.elev+=a.elev;sp.elevN++}
+  const h=d.getUTCHours();hours[h>=5&&h<11?0:h>=11&&h<17?1:h>=17&&h<22?2:3]++;
+  weekdays[d.getUTCDay()]++;
+  if(a.dist!=null&&a.dist>0&&(!longestDist||a.dist>longestDist.dist))longestDist={dist:a.dist,activity:a};
+  if(t>0&&(!longestTime||t>longestTime.time))longestTime={time:t,activity:a};
+  if(a.elev!=null&&a.elev>=0&&(!biggestClimb||a.elev>biggestClimb.elev))biggestClimb={elev:a.elev,activity:a};
  });
- active=days.filter(x=>x>0).length;
- let streak=0,best=0,run=0,start=0,bestStart=0;days.forEach((v,i)=>{if(v>0){run++;if(run>best){best=run;bestStart=i-run+1}}else run=0});
- const weeks=[],dow=(new Date(Date.UTC(y,0,1)).getUTCDay()+6)%7;for(let i=0;i<days.length;i++){const w=Math.floor((i+dow)/7);weeks[w]=(weeks[w]||0)+days[i]}
- let ws=0,wb=0,wstart=0,wbest=0;weeks.forEach((v,i)=>{if(v>0){ws++;if(ws>wb){wb=ws;wbest=i-ws+1}}else ws=0});
+ const active=days.filter(x=>x>0).length;
+ let run=0,best=0,bestStart=0;
+ days.forEach((v,i)=>{if(v>0){run++;if(run>best){best=run;bestStart=i-run+1}}else run=0});
+ const weeks=[],dow=new Date(Date.UTC(y,0,1)).getUTCDay();
+ for(let i=0;i<days.length;i++){const w=Math.floor((i+dow)/7);weeks[w]=(weeks[w]||0)+days[i]}
+ let ws=0,wb=0,wbest=0;
+ weeks.forEach((v,i)=>{if(v>0){ws++;if(ws>wb){wb=ws;wbest=i-ws+1}}else ws=0});
  const routeList=routes.filter(r=>r.t!=null&&new Date(r.t).getUTCFullYear()===y&&r.line?.length>1);
  const top=Object.values(sports).sort((a,b)=>b.time-a.time);
- return {list,months,days,weeks,totalTime,totalDist,distN,elev,active,best,bestStart,wb,wbest,top,routeList};
+ const mostMonth=months.reduce((b,v,j)=>v.mins>months[b].mins?j:b,0);
+ const mostWeekday=weekdays.indexOf(Math.max(...weekdays));
+ return {list,months,days,weeks,totalTime,timeN,totalDist,distN,elev,elevN,active,best,bestStart,wb,wbest,top,routeList,longestDist,longestTime,biggestClimb,hours,weekdays,mostMonth,mostWeekday};
 }
 function fmt(n){return Math.round(n).toLocaleString('en-US')}
 function fmt1(n){return n>=100?fmt(n):(Math.round(n*10)/10).toFixed(1).replace(/\.0$/,'')}
@@ -805,45 +748,80 @@ function drawLine(c,line,x,y,w,h,col,lw,trim){
  segs.forEach(pts=>{c.beginPath();pts.forEach((q,i)=>{let X=ox+q[1]*k*sc,Y=oy-q[0]*sc;if(i)c.lineTo(X,Y);else c.moveTo(X,Y)});c.stroke()});
 }
 function render(){
- if(!loaded)return;const y=+$('year').value,imp=$('units').value==='imperial',s=getStats(y),c=$('preview').getContext('2d'),trim=$('trim').checked;
+ if(!loaded)return;
+ const y=+$('year').value,imp=$('units').value==='imperial',s=getStats(y),c=$('preview').getContext('2d'),trim=$('trim').checked;
  c.clearRect(0,0,W,H);c.fillStyle='#080f28';c.fillRect(0,0,W,H);
  const grad=c.createLinearGradient(0,0,W,H);grad.addColorStop(0,'#10204c');grad.addColorStop(1,'#050a1b');c.fillStyle=grad;c.fillRect(0,0,W,H);
- // subtle track-like arcs
  c.save();c.strokeStyle='#f3f6ff';c.globalAlpha=.055;c.lineWidth=5;for(let i=0;i<9;i++){c.beginPath();c.arc(5500,650+i*95,700+i*120,0,Math.PI*2);c.stroke()}c.restore();
- const pad=270,ink='#f3f6ff',muted='#a7b2ca',orange='#ff5b1f',volt='#c6ff1a';
- c.fillStyle=volt;c.font='800 55px system-ui';c.fillText('YEAR IN MOTION  /  '+y, pad,330);
- c.fillStyle=orange;c.fillRect(pad,400,210,18);
- const who=$('name').value.trim();textFit(c,(who?who.toUpperCase()+' · ':'')+'MY YEAR, IN MOTION',pad,900,245,110,W-pad*2,ink);
- c.fillStyle=muted;c.font='700 48px system-ui';c.fillText('A YEAR OF SHOWING UP.',pad,1040);
- // hero metrics
- const tiles=[['ACTIVITIES',fmt(s.list.length)],['HOURS MOVING',fmt1(s.totalTime/3600)],['DISTANCE',s.distN?distFmt(s.totalDist,imp):'—'],['ACTIVE DAYS',fmt(s.active)]];
- const tw=(W-pad*2-3*35)/4,ty=1190,th=500;
- tiles.forEach((t,i)=>{let x=pad+i*(tw+35);c.fillStyle='rgba(255,255,255,.055)';rr(c,x,ty,tw,th,28);c.fillStyle=i===0?orange:volt;c.font='800 42px system-ui';c.fillText(t[0],x+42,ty+100);textFit(c,t[1],x+42,ty+330,170,70,tw-84,ink)});
- // monthly rhythm
- c.fillStyle=ink;c.font='900 74px system-ui';c.fillText('THE YEAR, MONTH BY MONTH',pad,1950);
- const maxM=Math.max(1,...s.months.map(m=>m.n)),baseY=2700,bw=(W-pad*2-11*25)/12;
- s.months.forEach((m,i)=>{let x=pad+i*(bw+25),bh=Math.max(8,m.n/maxM*560);c.fillStyle='rgba(255,255,255,.08)';rr(c,x,baseY-560,bw,560,18);c.fillStyle=i===s.months.reduce((b,v,j)=>v.n>s.months[b].n?j:b,0)?orange:volt;rr(c,x,baseY-bh,bw,bh,18);c.fillStyle=ink;c.font='800 36px system-ui';c.textAlign='center';c.fillText(String(m.n),x+bw/2,baseY-bh-25);c.fillStyle=muted;c.font='700 34px system-ui';c.fillText(['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][i],x+bw/2,baseY+65);c.textAlign='left'});
- c.fillStyle=muted;c.font='700 35px system-ui';c.fillText('ACTIVITY COUNT',pad,2840);
- // consistency + sport breakdown
- c.fillStyle=ink;c.font='900 72px system-ui';c.fillText('CONSISTENCY IS THE STORY',pad,3190);
- const streakStart=new Date(Date.UTC(y,0,1+s.bestStart));const dateLabel=streakStart.toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
- const metrics=[['LONGEST DAILY STREAK',s.best+' DAYS'],['LONGEST ACTIVE-WEEK STREAK',s.wb+' WEEKS'],['MOST ACTIVE MONTH',['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][s.months.reduce((b,v,j)=>v.mins>s.months[b].mins?j:b,0)]]];
- metrics.forEach((t,i)=>{let x=pad+i*((W-pad*2)/3);c.fillStyle='rgba(255,255,255,.055)';rr(c,x,3330,(W-pad*2)/3-24,330,24);c.fillStyle=orange;c.font='700 34px system-ui';c.fillText(t[0],x+30,3405);textFit(c,t[1],x+30,3570,92,44,(W-pad*2)/3-90,ink)});
- // calendar heatmap
- c.fillStyle=ink;c.font='900 70px system-ui';c.fillText('YOUR ACTIVITY CALENDAR',pad,3970);
- const cols=53,cellGap=8,cellW=(W-pad*2-52*cellGap)/53,cellH=62,startDow=(new Date(Date.UTC(y,0,1)).getUTCDay()+6)%7,maxD=Math.max(1,...s.days);
- for(let i=0;i<s.days.length;i++){let col=Math.floor((i+startDow)/7),row=(i+startDow)%7,x=pad+col*(cellW+cellGap),yy=4050+row*(cellH+14);c.fillStyle=s.days[i]>0?`rgba(198,255,26,${.25+.75*Math.sqrt(s.days[i]/maxD)})`:'rgba(255,255,255,.07)';rr(c,x,yy,cellW,cellH,8)}
- // sports
- c.fillStyle=ink;c.font='900 70px system-ui';c.fillText('WHAT MOVED YOU',pad,4710);
- let top=s.top.slice(0,6),maxT=Math.max(1,...top.map(a=>a.time));top.forEach((sp,i)=>{let y0=4820+i*125;c.fillStyle=ink;c.font='700 43px system-ui';c.fillText((P&&P.sportOf?P.sportOf(sp.key):sp.key).toUpperCase(),pad,y0+38);c.fillStyle='rgba(255,255,255,.1)';rr(c,pad+680,y0,3000,36,18);c.fillStyle=COLORS[sp.key]||volt;rr(c,pad+680,y0,3000*sp.time/maxT,36,18);c.fillStyle=muted;c.font='700 38px system-ui';c.fillText(fmt(sp.n)+' sessions',pad+3770,y0+38)});
- // route art wall, every valid route in selected year
- const list=s.routeList,routeTop=5670,routeBottom=6920,colsR=20,rows=Math.max(1,Math.ceil(list.length/colsR)),cellHroute=(routeBottom-routeTop)/rows,cellWroute=(W-pad*2)/colsR;
- c.fillStyle=ink;c.font='900 72px system-ui';c.fillText('THE ROUTES THAT MADE THE YEAR',pad,5580);
- list.forEach((r,i)=>{let col=i%colsR,row=Math.floor(i/colsR),x=pad+col*cellWroute,y0=routeTop+row*cellHroute;
-  c.save();c.beginPath();c.rect(x+7,y0+5,cellWroute-14,cellHroute-10);c.clip();
-  drawLine(c,r.line,x+18,y0+10,cellWroute-36,Math.max(5,cellHroute-20),COLORS[r.sport]||volt,Math.max(2,Math.min(8,cellHroute*.07)),trim);c.restore();
+ const pad=270,ink='#f3f6ff',muted='#a7b2ca',orange='#ff5b1f',volt='#c6ff1a',inner=W-pad*2;
+ c.fillStyle=volt;c.font='800 55px system-ui';c.fillText('YEAR IN MOTION  /  '+y,pad,300);
+ c.fillStyle=orange;c.fillRect(pad,365,210,18);
+ const who=$('name').value.trim();textFit(c,(who?who.toUpperCase()+' · ':'')+'MY YEAR, IN MOTION',pad,760,245,110,inner,ink);
+ c.fillStyle=muted;c.font='700 48px system-ui';c.fillText('A YEAR OF SHOWING UP.',pad,885);
+ const tiles=[['ACTIVITIES',fmt(s.list.length)],['MOVING TIME',timeFmt(s.totalTime)],['TOTAL DISTANCE',s.distN?distFmt(s.totalDist,imp):'—'],['ELEVATION GAIN',s.elevN?fmt1(s.elev/(imp?0.3048:1))+' '+(imp?'ft':'m'):'—'],['ACTIVE DAYS',fmt(s.active)]];
+ const gap=24,tw=(inner-gap*4)/5,ty=1010,th=390;
+ tiles.forEach((t,i)=>{let x=pad+i*(tw+gap);c.fillStyle='rgba(255,255,255,.055)';rr(c,x,ty,tw,th,24);c.fillStyle=[orange,volt,orange,volt,orange][i];c.font='800 34px system-ui';c.fillText(t[0],x+30,ty+83);textFit(c,t[1],x+30,ty+270,105,48,tw-60,ink)});
+ c.fillStyle=ink;c.font='900 70px system-ui';c.fillText('DISTANCE, MONTH BY MONTH',pad,1660);
+ const maxM=Math.max(1,...s.months.map(m=>m.dist)),baseY=2200,bw=(inner-11*25)/12;
+ s.months.forEach((m,i)=>{
+  let x=pad+i*(bw+25),bh=Math.max(7,m.dist/maxM*420);
+  c.fillStyle='rgba(255,255,255,.08)';rr(c,x,baseY-420,bw,420,15);
+  c.fillStyle=i===s.months.reduce((b,v,j)=>v.dist>s.months[b].dist?j:b,0)?orange:volt;rr(c,x,baseY-bh,bw,bh,15);
+  c.fillStyle=ink;c.font='800 30px system-ui';c.textAlign='center';c.fillText(m.dist?fmt1(m.dist/(imp?1609.344:1000)):'',x+bw/2,baseY-bh-18);
+  c.fillStyle=muted;c.font='700 31px system-ui';c.fillText(['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][i],x+bw/2,baseY+58);c.textAlign='left';
  });
- c.fillStyle=muted;c.font='600 30px system-ui';c.fillText(list.length.toLocaleString()+' GPS ROUTES · '+(trim?'500 M PRIVACY TRIM':'FULL ROUTES')+' · NO MAP',pad,7100);
+ c.fillStyle=muted;c.font='700 31px system-ui';c.fillText('TOTAL DISTANCE PER MONTH  ·  '+(imp?'MILES':'KILOMETRES'),pad,2310);
+ c.fillStyle=ink;c.font='900 68px system-ui';c.fillText('CONSISTENCY IS THE STORY',pad,2640);
+ const streakStart=new Date(Date.UTC(y,0,1+s.bestStart));
+ const dateLabel=streakStart.toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
+ const metrics=[['LONGEST DAILY STREAK',s.best+' DAYS'],['LONGEST ACTIVE-WEEK STREAK',s.wb+' WEEKS'],['MOST ACTIVE MONTH',['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][s.mostMonth]],['MOST ACTIVE WEEKDAY',['SUNDAY','MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY'][s.mostWeekday]]];
+ const mw=(inner-3*22)/4;
+ metrics.forEach((t,i)=>{let x=pad+i*(mw+22);c.fillStyle='rgba(255,255,255,.055)';rr(c,x,2730,mw,290,22);c.fillStyle=orange;c.font='700 29px system-ui';c.fillText(t[0],x+26,2800);textFit(c,t[1],x+26,2940,75,38,mw-52,ink)});
+ c.fillStyle=ink;c.font='900 68px system-ui';c.fillText('WHAT MOVED YOU',pad,3260);
+ c.fillStyle=muted;c.font='600 29px system-ui';c.fillText('SESSIONS · MOVING TIME · DISTANCE · ELEVATION GAIN',pad,3320);
+ const sports=s.top,tableTop=3410,rowH=Math.min(91,Math.floor(1130/Math.max(1,sports.length)));
+ const xName=pad,xSessions=pad+1420,xTime=pad+2250,xDist=pad+3260,xElev=pad+4200;
+ c.fillStyle='rgba(255,255,255,.08)';rr(c,pad,3360,inner,2,1);
+ c.fillStyle=muted;c.font='700 26px system-ui';
+ c.fillText('ACTIVITY',xName,3395);c.fillText('SESSIONS',xSessions,3395);c.fillText('TIME',xTime,3395);c.fillText('DISTANCE',xDist,3395);c.fillText('ELEVATION',xElev,3395);
+ sports.forEach((sp,i)=>{
+  const yy=tableTop+i*rowH, label=(P&&P.sportOf?P.sportOf(sp.key):sp.key).toUpperCase();
+  c.fillStyle='rgba(255,255,255,.045)';rr(c,pad,yy,inner,rowH-7,12);
+  c.fillStyle=COLORS[sp.key]||volt;c.fillRect(pad+14,yy+18,8,rowH-42);
+  c.fillStyle=ink;c.font='800 32px system-ui';textFit(c,label,xName+38,yy+52,34,23,1320,ink);
+  c.fillStyle=ink;c.font='700 31px system-ui';c.fillText(fmt(sp.n),xSessions,yy+52);
+  c.fillStyle=muted;c.fillText(sp.timeN?timeFmt(sp.time):'—',xTime,yy+52);
+  c.fillText(sp.distN?distFmt(sp.dist,imp):'—',xDist,yy+52);
+  c.fillText(sp.elevN?fmt1(sp.elev/(imp?0.3048:1))+' '+(imp?'ft':'m'):'—',xElev,yy+52);
+ });
+ const tableEnd=tableTop+sports.length*rowH;
+ const recY=Math.max(4680,tableEnd+90);
+ c.fillStyle=ink;c.font='900 66px system-ui';c.fillText('PERSONAL HIGHLIGHTS',pad,recY);
+ const recs=[
+  ['LONGEST DISTANCE',s.longestDist?distFmt(s.longestDist.dist,imp):'—'],
+  ['LONGEST SESSION',s.longestTime?timeFmt(s.longestTime.time):'—'],
+  ['BIGGEST CLIMB',s.biggestClimb?fmt1(s.biggestClimb.elev/(imp?0.3048:1))+' '+(imp?'ft':'m'):'—'],
+  ['AVERAGE SESSION',s.timeN?timeFmt(s.totalTime/s.timeN):'—']
+ ];
+ const recTop=recY+75,rw=(inner-3*22)/4;
+ recs.forEach((t,i)=>{let x=pad+i*(rw+22);c.fillStyle='rgba(255,255,255,.055)';rr(c,x,recTop,rw,250,20);c.fillStyle=orange;c.font='700 28px system-ui';c.fillText(t[0],x+25,recTop+68);textFit(c,t[1],x+25,recTop+180,70,38,rw-50,ink)});
+ const todY=recTop+340;
+ c.fillStyle=ink;c.font='900 58px system-ui';c.fillText('WHEN YOU GOT MOVING',pad,todY);
+ const bands=[['MORNING','5 AM–11 AM'],['MIDDAY','11 AM–5 PM'],['EVENING','5 PM–10 PM'],['NIGHT','10 PM–5 AM']];
+ const totalHours=Math.max(1,s.hours.reduce((a,b)=>a+b,0)),bw2=(inner-3*24)/4;
+ bands.forEach((b,i)=>{let x=pad+i*(bw2+24),v=s.hours[i];c.fillStyle='rgba(255,255,255,.06)';rr(c,x,todY+35,bw2,145,16);c.fillStyle=i===0?volt:orange;c.font='800 30px system-ui';c.fillText(b[0],x+24,todY+82);c.fillStyle=ink;c.font='700 34px system-ui';c.fillText(fmt(v)+' activities',x+24,todY+137);c.fillStyle='rgba(255,255,255,.12)';rr(c,x+24,todY+155,bw2-48,9,5);c.fillStyle=i===0?volt:orange;rr(c,x+24,todY+155,(bw2-48)*v/totalHours,9,5)});
+ const calY=todY+300;
+ c.fillStyle=ink;c.font='900 64px system-ui';c.fillText('YOUR ACTIVITY CALENDAR',pad,calY);
+ const cols=53,cellGap=8,cellW=(inner-52*cellGap)/53,cellH=48,startDow=new Date(Date.UTC(y,0,1)).getUTCDay(),maxD=Math.max(1,...s.days);
+ for(let i=0;i<s.days.length;i++){let col=Math.floor((i+startDow)/7),row=(i+startDow)%7,x=pad+col*(cellW+cellGap),yy=calY+60+row*(cellH+10);c.fillStyle=s.days[i]>0?`rgba(198,255,26,${.25+.75*Math.sqrt(s.days[i]/maxD)})`:'rgba(255,255,255,.07)';rr(c,x,yy,cellW,cellH,7)}
+ c.fillStyle=muted;c.font='600 26px system-ui';c.fillText('SUNDAY → SATURDAY  ·  EACH CELL REPRESENTS ONE DAY',pad,calY+60+7*(cellH+10)+18);
+ const list=s.routeList,routeTitleY=calY+60+7*(cellH+10)+115,routeTop=routeTitleY+85,routeBottom=6970,colsR=20,rows=Math.max(1,Math.ceil(list.length/colsR)),cellHroute=Math.max(1,(routeBottom-routeTop)/rows),cellWroute=inner/colsR;
+ c.fillStyle=ink;c.font='900 64px system-ui';c.fillText('THE ROUTES THAT MADE THE YEAR',pad,routeTitleY);
+ list.forEach((r,i)=>{let col=i%colsR,row=Math.floor(i/colsR),x=pad+col*cellWroute,y0=routeTop+row*cellHroute;
+  c.save();c.beginPath();c.rect(x+7,y0+4,cellWroute-14,Math.max(1,cellHroute-8));c.clip();
+  drawLine(c,r.line,x+18,y0+8,cellWroute-36,Math.max(3,cellHroute-16),COLORS[r.sport]||volt,Math.max(1.5,Math.min(8,cellHroute*.07)),trim);c.restore();
+ });
+ c.fillStyle=muted;c.font='600 26px system-ui';c.fillText(list.length.toLocaleString()+' GPS ROUTES · '+(trim?'500 M PRIVACY TRIM':'FULL ROUTES')+' · NO MAP',pad,7135);
  $('summary').textContent=fmt(s.list.length)+' activities · '+fmt(list.length)+' routes · '+y;
  $('result').style.display='block';
 }
@@ -856,7 +834,6 @@ window.addEventListener('error',e=>{console.error(e.error||e.message);status('Ja
 window.addEventListener('unhandledrejection',e=>{console.error(e.reason);status('Import error: '+(e.reason?.message||e.reason||'Unknown error'));});
 $('year').addEventListener('change',render);$('units').addEventListener('change',render);$('trim').addEventListener('change',render);$('name').addEventListener('input',()=>{if(loaded)render()});
 $('download').addEventListener('click',()=>{$('download').disabled=true;$('download').textContent='Preparing PNG…';$('preview').toBlob(blob=>{if(blob){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='year-in-motion-'+$('year').value+'-poster.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000)}else status('The browser could not export this canvas. Try a desktop browser or a smaller activity year.');$('download').disabled=false;$('download').textContent='Download print-ready PNG'},'image/png')});
-
-
 </script>
-</body></html>
+</body>
+</html>
