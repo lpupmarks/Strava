@@ -37,11 +37,12 @@ select{min-width:110px}
  <h1>Your year.<br><span style="color:var(--volt)">In motion.</span></h1>
  <p class="lead">Turn your Strava or Garmin history into a print-ready annual poster. Your files are processed locally in this browser. Nothing is uploaded.</p>
  <section class="panel">
-  <label class="drop" id="drop">
+  <div class="drop" id="drop">
    <strong>Choose your activity export</strong>
    <small>Strava ZIP · Garmin ZIP · activities CSV · GPX / FIT / TCX files</small>
-   <input id="files" type="file" multiple accept=".zip,.csv,.txt,.gpx,.tcx,.fit,.gz">
-  </label>
+   <div style="margin-top:16px"><button class="primary" type="button" id="chooseFiles">Browse files</button></div>
+  </div>
+  <input id="files" type="file" multiple accept=".zip,.csv,.txt,.gpx,.tcx,.fit,.gz" style="position:absolute;left:-9999px;width:1px;height:1px">
   <div class="controls">
    <label style="color:var(--muted)">Name <input id="name" type="text" maxlength="40" placeholder="Your name"></label>
    <label style="color:var(--muted)">Year <select id="year" disabled><option>Auto</option></select></label>
@@ -71,7 +72,7 @@ select{min-width:110px}
  *   Activity ID, Activity Date, Activity Name, Activity Type, Activity Description, Elapsed Time, Distance,
  *   Max Heart Rate, Relative Effort, Commute, Activity Private Note, Activity Gear, Filename, Athlete Weight,
  *   Bike Weight, Elapsed Time, Moving Time, Distance, Max Speed, Average Speed, Elevation Gain, ...
- * Names repeat: the first Distance is in display units (km), the second in meters; times are seconds; elevation is
+ * Names repeat: the first Distance is in display units (km), the second is in meters; times are seconds; elevation is
  * meters. Activity Date looks like "Aug 24, 2024, 10:47:26 AM" and is UTC. Older exports have only the first block
  * (some label it "Distance in Kilometers"). Headers can be localized, so a positional fallback is used.
  *
@@ -718,8 +719,6 @@ async function getTrack(name,bytes){if(/\.gz$/i.test(name))bytes=await Z.gunzip(
 function applyTimes(acts,src){const zone=src==='strava'?P.inferZone(acts):{kind:'browser'};P.applyZone(acts,zone);return zone}
 function years(acts){return [...new Set(acts.filter(a=>a.t!=null).map(a=>new Date(a.t).getUTCFullYear()))].sort((a,b)=>b-a)}
 async function readCSV(file){const r=P.parseActivitiesCSV(await file.text());source=r.source;activities=r.acts;applyTimes(activities,source)}
-```
-
 async function loadZip(file){
  progress(0,1,'Opening archive…');const z=await Z.open(file);
  const entries=z.entries.filter(e=>!/(^|\/)(__MACOSX|\. )/.test(e.name));
@@ -848,13 +847,15 @@ function render(){
  $('summary').textContent=fmt(s.list.length)+' activities · '+fmt(list.length)+' routes · '+y;
  $('result').style.display='block';
 }
-$('files').addEventListener('change',e=>handleFiles(e.target.files));
+$('chooseFiles').addEventListener('click',()=> $('files').click());
+$('files').addEventListener('change',async e=>{const picked=[...e.target.files];if(!picked.length)return;status('Selected '+picked.map(f=>f.name).join(', ')+'. Starting import…');try{await handleFiles(picked)}catch(err){console.error(err);status('Import failed: '+(err?.message||err));}finally{e.target.value='';}});
 $('drop').addEventListener('dragover',e=>{e.preventDefault();$('drop').style.borderColor='#c6ff1a'});
 $('drop').addEventListener('dragleave',()=>{$('drop').style.borderColor=''});
-$('drop').addEventListener('drop',e=>{e.preventDefault();$('drop').style.borderColor='';handleFiles(e.dataTransfer.files)});
+$('drop').addEventListener('drop',async e=>{e.preventDefault();$('drop').style.borderColor='';try{await handleFiles(e.dataTransfer.files)}catch(err){console.error(err);status('Import failed: '+(err?.message||err));}});
+window.addEventListener('error',e=>{console.error(e.error||e.message);status('JavaScript error: '+(e.message||'Unknown error'));});
+window.addEventListener('unhandledrejection',e=>{console.error(e.reason);status('Import error: '+(e.reason?.message||e.reason||'Unknown error'));});
 $('year').addEventListener('change',render);$('units').addEventListener('change',render);$('trim').addEventListener('change',render);$('name').addEventListener('input',()=>{if(loaded)render()});
 $('download').addEventListener('click',()=>{$('download').disabled=true;$('download').textContent='Preparing PNG…';$('preview').toBlob(blob=>{if(blob){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='year-in-motion-'+$('year').value+'-poster.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000)}else status('The browser could not export this canvas. Try a desktop browser or a smaller activity year.');$('download').disabled=false;$('download').textContent='Download print-ready PNG'},'image/png')});
-
 
 </script>
 </body></html>
