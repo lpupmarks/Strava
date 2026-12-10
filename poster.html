@@ -760,36 +760,36 @@ function render(){
  c.fillStyle=muted;c.font='700 48px system-ui';c.fillText('A YEAR OF SHOWING UP.',pad,885);
  const tiles=[['ACTIVITIES',fmt(s.list.length)],['MOVING TIME',timeFmt(s.totalTime)],['TOTAL DISTANCE',s.distN?distFmt(s.totalDist,imp):'—'],['ELEVATION GAIN',s.elevN?fmt1(s.elev/(imp?0.3048:1))+' '+(imp?'ft':'m'):'—'],['ACTIVE DAYS',fmt(s.active)]];
  const gap=24,tw=(inner-gap*4)/5,ty=1010,th=390;
- tiles.forEach((t,i)=>{let x=pad+i*(tw+gap);c.fillStyle='rgba(255,255,255,.055)';rr(c,x,ty,tw,th,24);c.fillStyle=[orange,volt,orange,volt,orange][i];c.font='800 34px system-ui';c.fillText(t[0],x+30,ty+83);textFit(c,t[1],x+30,ty+270,105,48,tw-60,ink)});
+ tiles.forEach((t,i)=>{let x=pad+i*(tw+gap);c.fillStyle='rgba(255,255,255,.055)';rr(c,x,ty,tw,th,24);c.fillStyle=[orange,volt,orange,volt,orange][i];c.font='800 44px system-ui';c.fillText(t[0],x+30,ty+83);textFit(c,t[1],x+30,ty+270,105,48,tw-60,ink)});
  c.fillStyle=ink;c.font='900 70px system-ui';c.fillText('DISTANCE, MONTH BY MONTH',pad,1660);
  const maxM=Math.max(1,...s.months.map(m=>m.dist)),baseY=2200,bw=(inner-11*25)/12;
  s.months.forEach((m,i)=>{
   let x=pad+i*(bw+25),bh=Math.max(7,m.dist/maxM*420);
   c.fillStyle='rgba(255,255,255,.08)';rr(c,x,baseY-420,bw,420,15);
   c.fillStyle=i===s.months.reduce((b,v,j)=>v.dist>s.months[b].dist?j:b,0)?orange:volt;rr(c,x,baseY-bh,bw,bh,15);
-  c.fillStyle=ink;c.font='800 40px system-ui';c.textAlign='center';c.fillText(m.dist?fmt1(m.dist/(imp?1609.344:1000)):'',x+bw/2,baseY-bh-18);
-  c.fillStyle=muted;c.font='700 41px system-ui';c.fillText(['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][i],x+bw/2,baseY+58);c.textAlign='left';
+  c.fillStyle=ink;c.font='800 50px system-ui';c.textAlign='center';c.fillText(m.dist?fmt1(m.dist/(imp?1609.344:1000)):'',x+bw/2,baseY-bh-18);
+  c.fillStyle=muted;c.font='700 51px system-ui';c.fillText(['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][i],x+bw/2,baseY+58);c.textAlign='left';
  });
- c.fillStyle=muted;c.font='700 41px system-ui';c.fillText('TOTAL DISTANCE PER MONTH  ·  '+(imp?'MILES':'KILOMETRES'),pad,2310);
+ c.fillStyle=muted;c.font='700 51px system-ui';c.fillText('TOTAL DISTANCE PER MONTH  ·  '+(imp?'MILES':'KILOMETRES'),pad,2310);
  c.fillStyle=ink;c.font='900 68px system-ui';c.fillText('CONSISTENCY IS THE STORY',pad,2640);
  const streakStart=new Date(Date.UTC(y,0,1+s.bestStart));
  const dateLabel=streakStart.toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
  const metrics=[['LONGEST DAILY STREAK',s.best+' DAYS'],['LONGEST ACTIVE-WEEK STREAK',s.wb+' WEEKS'],['MOST ACTIVE MONTH',['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][s.mostMonth]],['MOST ACTIVE WEEKDAY',['SUNDAY','MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY'][s.mostWeekday]]];
  const mw=(inner-3*22)/4;
- metrics.forEach((t,i)=>{let x=pad+i*(mw+22);c.fillStyle='rgba(255,255,255,.055)';rr(c,x,2730,mw,290,22);c.fillStyle=orange;c.font='700 29px system-ui';c.fillText(t[0],x+26,2800);textFit(c,t[1],x+26,2940,75,38,mw-52,ink)});
+ metrics.forEach((t,i)=>{let x=pad+i*(mw+22);c.fillStyle='rgba(255,255,255,.055)';rr(c,x,2730,mw,290,22);c.fillStyle=orange;c.font='700 39px system-ui';c.fillText(t[0],x+26,2800);textFit(c,t[1],x+26,2940,75,38,mw-52,ink)});
  c.fillStyle=ink;c.font='900 68px system-ui';c.fillText('WHAT MOVED YOU',pad,3260);
  c.fillStyle=muted;c.font='600 45px system-ui';c.fillText('SESSIONS · MOVING TIME · DISTANCE · ELEVATION GAIN',pad,3320);
  const sports=s.top,tableTop=3410,rowH=Math.min(91,Math.floor(1130/Math.max(1,sports.length)));
  const xName=pad,xSessions=pad+1420,xTime=pad+2250,xDist=pad+3260,xElev=pad+4200;
  c.fillStyle='rgba(255,255,255,.08)';rr(c,pad,3360,inner,2,1);
- c.fillStyle=muted;c.font='700 105px system-ui';
+ c.fillStyle=muted;c.font='700 55px system-ui';
  c.fillText('ACTIVITY',xName,3395);c.fillText('SESSIONS',xSessions,3395);c.fillText('TIME',xTime,3395);c.fillText('DISTANCE',xDist,3395);c.fillText('ELEVATION',xElev,3395);
  sports.forEach((sp,i)=>{
   const yy=tableTop+i*rowH, label=(P&&P.sportOf?P.sportOf(sp.key):sp.key).toUpperCase();
   c.fillStyle='rgba(255,255,255,.045)';rr(c,pad,yy,inner,rowH-7,12);
   c.fillStyle=COLORS[sp.key]||volt;c.fillRect(pad+14,yy+18,8,rowH-42);
-  c.fillStyle=ink;c.font='800 50px system-ui';textFit(c,label,xName+38,yy+52,34,23,1320,ink);
-  c.fillStyle=ink;c.font='700 48px system-ui';c.fillText(fmt(sp.n),xSessions,yy+52);
+  c.fillStyle=ink;c.font='800 60px system-ui';textFit(c,label,xName+38,yy+52,34,23,1320,ink);
+  c.fillStyle=ink;c.font='700 60px system-ui';c.fillText(fmt(sp.n),xSessions,yy+52);
   c.fillStyle=muted;c.fillText(sp.timeN?timeFmt(sp.time):'—',xTime,yy+52);
   c.fillText(sp.distN?distFmt(sp.dist,imp):'—',xDist,yy+52);
   c.fillText(sp.elevN?fmt1(sp.elev/(imp?0.3048:1))+' '+(imp?'ft':'m'):'—',xElev,yy+52);
@@ -809,19 +809,19 @@ function render(){
  c.fillStyle=ink;c.font='900 58px system-ui';c.fillText('WHEN YOU GOT MOVING',pad,todY);
  const bands=[['MORNING','5 AM–11 AM'],['MIDDAY','11 AM–5 PM'],['EVENING','5 PM–10 PM'],['NIGHT','10 PM–5 AM']];
  const totalHours=Math.max(1,s.hours.reduce((a,b)=>a+b,0)),bw2=(inner-3*24)/4;
- bands.forEach((b,i)=>{let x=pad+i*(bw2+24),v=s.hours[i];c.fillStyle='rgba(255,255,255,.06)';rr(c,x,todY+35,bw2,145,16);c.fillStyle=i===0?volt:orange;c.font='800 30px system-ui';c.fillText(b[0],x+24,todY+82);c.fillStyle=ink;c.font='700 34px system-ui';c.fillText(fmt(v)+' activities',x+24,todY+137);c.fillStyle='rgba(255,255,255,.12)';rr(c,x+24,todY+155,bw2-48,9,5);c.fillStyle=i===0?volt:orange;rr(c,x+24,todY+155,(bw2-48)*v/totalHours,9,5)});
+ bands.forEach((b,i)=>{let x=pad+i*(bw2+24),v=s.hours[i];c.fillStyle='rgba(255,255,255,.06)';rr(c,x,todY+35,bw2,145,16);c.fillStyle=i===0?volt:orange;c.font='800 50px system-ui';c.fillText(b[0],x+24,todY+82);c.fillStyle=ink;c.font='700 34px system-ui';c.fillText(fmt(v)+' activities',x+24,todY+137);c.fillStyle='rgba(255,255,255,.12)';rr(c,x+24,todY+155,bw2-48,9,5);c.fillStyle=i===0?volt:orange;rr(c,x+24,todY+155,(bw2-48)*v/totalHours,9,5)});
  const calY=todY+300;
  c.fillStyle=ink;c.font='900 64px system-ui';c.fillText('YOUR ACTIVITY CALENDAR',pad,calY);
  const cols=53,cellGap=8,cellW=(inner-52*cellGap)/53,cellH=48,startDow=new Date(Date.UTC(y,0,1)).getUTCDay(),maxD=Math.max(1,...s.days);
  for(let i=0;i<s.days.length;i++){let col=Math.floor((i+startDow)/7),row=(i+startDow)%7,x=pad+col*(cellW+cellGap),yy=calY+60+row*(cellH+10);c.fillStyle=s.days[i]>0?`rgba(198,255,26,${.25+.75*Math.sqrt(s.days[i]/maxD)})`:'rgba(255,255,255,.07)';rr(c,x,yy,cellW,cellH,7)}
- c.fillStyle=muted;c.font='600 26px system-ui';c.fillText('SUNDAY → SATURDAY  ·  EACH CELL REPRESENTS ONE DAY',pad,calY+60+7*(cellH+10)+18);
+ c.fillStyle=muted;c.font='600 36px system-ui';c.fillText('SUNDAY → SATURDAY  ·  EACH CELL REPRESENTS ONE DAY',pad,calY+60+7*(cellH+10)+18);
  const list=s.routeList,routeTitleY=calY+60+7*(cellH+10)+115,routeTop=routeTitleY+85,routeBottom=6970,colsR=20,rows=Math.max(1,Math.ceil(list.length/colsR)),cellHroute=Math.max(1,(routeBottom-routeTop)/rows),cellWroute=inner/colsR;
  c.fillStyle=ink;c.font='900 64px system-ui';c.fillText('THE ROUTES THAT MADE THE YEAR',pad,routeTitleY);
  list.forEach((r,i)=>{let col=i%colsR,row=Math.floor(i/colsR),x=pad+col*cellWroute,y0=routeTop+row*cellHroute;
   c.save();c.beginPath();c.rect(x+7,y0+4,cellWroute-14,Math.max(1,cellHroute-8));c.clip();
   drawLine(c,r.line,x+18,y0+8,cellWroute-36,Math.max(3,cellHroute-16),COLORS[r.sport]||volt,Math.max(1.5,Math.min(8,cellHroute*.07)),trim);c.restore();
  });
- c.fillStyle=muted;c.font='600 26px system-ui';c.fillText(list.length.toLocaleString()+' GPS ROUTES · '+(trim?'500 M PRIVACY TRIM':'FULL ROUTES')+' · NO MAP',pad,7135);
+ c.fillStyle=muted;c.font='600 36px system-ui';c.fillText(list.length.toLocaleString()+' GPS ROUTES · '+(trim?'500 M PRIVACY TRIM':'FULL ROUTES')+' · NO MAP',pad,7135);
  $('summary').textContent=fmt(s.list.length)+' activities · '+fmt(list.length)+' routes · '+y;
  $('result').style.display='block';
 }
