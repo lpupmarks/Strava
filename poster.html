@@ -788,7 +788,7 @@ function render(){
   const yy=tableTop+i*rowH, label=(P&&P.sportOf?P.sportOf(sp.key):sp.key).toUpperCase();
   c.fillStyle='rgba(255,255,255,.045)';rr(c,pad,yy,inner,rowH-7,12);
   c.fillStyle=COLORS[sp.key]||volt;c.fillRect(pad+14,yy+18,8,rowH-42);
-  c.fillStyle=ink;c.font='800 60px system-ui';textFit(c,label,xName+38,yy+52,34,23,1320,ink);
+  c.fillStyle=ink;c.font='800 60px system-ui';textFit(c,label,xName+38,yy+52,60,40,1320,ink);
   c.fillStyle=ink;c.font='700 60px system-ui';c.fillText(fmt(sp.n),xSessions,yy+52);
   c.fillStyle=muted;c.fillText(sp.timeN?timeFmt(sp.time):'—',xTime,yy+52);
   c.fillText(sp.distN?distFmt(sp.dist,imp):'—',xDist,yy+52);
