@@ -782,14 +782,14 @@ function render(){
  const sports=s.top,tableTop=3410,rowH=Math.min(91,Math.floor(1130/Math.max(1,sports.length)));
  const xName=pad,xSessions=pad+1420,xTime=pad+2250,xDist=pad+3260,xElev=pad+4200;
  c.fillStyle='rgba(255,255,255,.08)';rr(c,pad,3360,inner,2,1);
- c.fillStyle=muted;c.font='700 55px system-ui';
+ c.fillStyle=muted;c.font='700 105px system-ui';
  c.fillText('ACTIVITY',xName,3395);c.fillText('SESSIONS',xSessions,3395);c.fillText('TIME',xTime,3395);c.fillText('DISTANCE',xDist,3395);c.fillText('ELEVATION',xElev,3395);
  sports.forEach((sp,i)=>{
   const yy=tableTop+i*rowH, label=(P&&P.sportOf?P.sportOf(sp.key):sp.key).toUpperCase();
   c.fillStyle='rgba(255,255,255,.045)';rr(c,pad,yy,inner,rowH-7,12);
   c.fillStyle=COLORS[sp.key]||volt;c.fillRect(pad+14,yy+18,8,rowH-42);
-  c.fillStyle=ink;c.font='800 40px system-ui';textFit(c,label,xName+38,yy+52,34,23,1320,ink);
-  c.fillStyle=ink;c.font='700 38px system-ui';c.fillText(fmt(sp.n),xSessions,yy+52);
+  c.fillStyle=ink;c.font='800 50px system-ui';textFit(c,label,xName+38,yy+52,34,23,1320,ink);
+  c.fillStyle=ink;c.font='700 48px system-ui';c.fillText(fmt(sp.n),xSessions,yy+52);
   c.fillStyle=muted;c.fillText(sp.timeN?timeFmt(sp.time):'—',xTime,yy+52);
   c.fillText(sp.distN?distFmt(sp.dist,imp):'—',xDist,yy+52);
   c.fillText(sp.elevN?fmt1(sp.elev/(imp?0.3048:1))+' '+(imp?'ft':'m'):'—',xElev,yy+52);
